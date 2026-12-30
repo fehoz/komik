@@ -1,0 +1,102 @@
+# kerov
+
+kerov validates archives for sparse sort and reports problems in a stable, sortable format.
+
+Sparse sort checks for archives (python, single file, no dependencies)
+
+
+## Links
+
+- [Releases](https://github.com/fehoz/komik/releases) and [wiki](https://github.com/fehoz/komik/wiki)
+
+## The problem
+
+Edge cases drive this project. Example one: timestamps in zip have two-second resolution and no time zone. Example two: a small archive can expand to a huge size (decompression bombs).
+
+## Setup
+
+```sh
+pip install git+https://github.com/fehoz/komik
+```
+
+Zero dependencies; requires Python 3.10 or newer.
+
+## Quick start
+
+```sh
+python -m kerov sample.zip
+```
+
+From code:
+
+```python
+from main import run
+
+code = run(["--stop", "sample.zip"])
+raise SystemExit(code)
+```
+
+Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+
+## Command-line options
+
+| Option | Effect |
+|---|---|
+| `--no-output` | only the exit status matters |
+| `--stop` | halt after the first failing check |
+| `--from-stdin` | take input on standard input |
+| `--apply` | write fixes to a new file |
+| `--first N` | check only the first N entrys |
+
+## Checks
+
+- ZIP file names have no fixed encoding unless the UTF-8 flag is set.
+- Tar stores Unix permissions and owners that zip usually does not.
+- The central directory at the end of a zip is the authoritative index.
+- Entries with ../ in the name can write outside the target directory (zip slip).
+
+## Common questions
+
+**CI friendly?**
+Yes; exit status plus optional JSON.
+
+**Why not a full framework?**
+This is meant to be dropped into a script without adding a dependency tree.
+
+
+## Not supported
+
+Pathological inputs may be slow; correctness wins.
+
+## Reporting issues
+
+Please paste the exact input; most bugs are edge cases.
+
+## Reference
+
+Timestamps in zip have two-second resolution and no time zone. A small archive can expand to a huge size (decompression bombs). ZIP file names have no fixed encoding unless the UTF-8 flag is set. Tar stores Unix permissions and owners that zip usually does not. The central directory at the end of a zip is the authoritative index. Entries with ../ in the name can write outside the target directory (zip slip).
+
+## Example run
+
+```
+[WARN] kerov entry=1 timestamps in zip have two-second resolution and no time zon
+[FIXABLE] kerov entry=2 a small archive can expand to a huge size (decompression bom
+[FIXABLE] kerov entry=3 ZIP file names have no fixed encoding unless the UTF-8 flag 
+[FIXABLE] kerov entry=4 tar stores Unix permissions and owners that zip usually does
+[WARN] kerov entry=5 the central directory at the end of a zip is the authoritati
+[FIXABLE] kerov entry=6 entries with ../ in the name can write outside the target di
+[WARN] kerov entry=7 timestamps in zip have two-second resolution and no time zon
+[FIXABLE] kerov entry=8 a small archive can expand to a huge size (decompression bom
+```
+
+## How it is tested
+
+Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+
+## Principles
+
+Everything is a command-line option. Stable ordering of results. Fails closed; options open it up.
+
+## Releases
+
+- 0.1.0 published as a GitHub release.
