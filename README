@@ -1,0 +1,99 @@
+# bemaf
+
+bemaf checks JSON documents for utf16 lint problems and prints a short, stable report you can diff in CI.
+
+bemaf: compact json utility for utf16 lint (typescript)
+
+
+## Links
+
+- [Releases](https://github.com/fehoz/komik/releases) and [wiki](https://github.com/fehoz/komik/wiki)
+
+## Why
+
+Most projects meet this problem only at the edges, which is why it is easy to get wrong: deeply nested arrays can exhaust a recursive parser's stack, and key order is not significant, so canonical output needs an explicit sort.
+
+## Install
+
+```sh
+npm install github:fehoz/komik
+```
+
+No runtime dependencies. Tested with Node 20+.
+
+## Usage
+
+```sh
+npx bemaf input.json
+```
+
+Or from code:
+
+```ts
+import { run } from "./index";
+
+const status = run(["--report", "data.json"]);
+console.log(status);
+```
+
+Exit status is 0 when every document passes, 1 when something needs attention, 2 on bad input.
+
+## Options
+
+| Flag | What it does |
+|---|---|
+| `--report json` | print findings as one JSON object per line |
+| `--strict` | fail on the first problem instead of collecting all of them |
+| `--quiet` | print nothing, only set the exit code |
+| `--fix` | write a corrected copy next to the input |
+| `--stdin` | read from standard input instead of a file |
+
+## Edge cases it handles
+
+- Duplicate object keys are legal per RFC 8259 but most parsers keep only the last one.
+- A UTF-8 byte order mark before the first brace breaks many strict parsers.
+- NaN and Infinity are not valid JSON even though JavaScript can print them.
+- Integers above 2^53 lose precision when parsed as IEEE-754 doubles.
+
+## FAQ
+
+**Is the output stable?**
+Yes. Findings are sorted, so two runs over the same input produce identical output.
+
+**Does it change my JSON documents?**
+Only with `--fix`, and then it writes a new file; the input is never modified in place.
+
+
+## Limitations
+
+It favours predictable behaviour over speed on pathological inputs.
+
+## Contributing
+
+Small pull requests with a test case are welcome.
+
+## Background
+
+Deeply nested arrays can exhaust a recursive parser's stack. Key order is not significant, so canonical output needs an explicit sort. Duplicate object keys are legal per RFC 8259 but most parsers keep only the last one. A UTF-8 byte order mark before the first brace breaks many strict parsers. NaN and Infinity are not valid JSON even though JavaScript can print them. Integers above 2^53 lose precision when parsed as IEEE-754 doubles.
+
+## Example report
+
+```
+bemaf: document 1: fix - deeply nested arrays can exhaust a recursive parser's stack
+bemaf: document 2: fix - key order is not significant, so canonical output needs an e
+bemaf: document 3: ok - duplicate object keys are legal per RFC 8259 but most parser
+bemaf: document 4: fix - a UTF-8 byte order mark before the first brace breaks many s
+bemaf: document 5: fix - NaN and Infinity are not valid JSON even though JavaScript c
+```
+
+## Testing
+
+The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.
+
+## Design choices
+
+Errors go to stderr and findings to stdout. Defaults are strict; flags relax them. There is no configuration file, only flags.
+
+## Changelog
+
+- 0.1.0: first release.
