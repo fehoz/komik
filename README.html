@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>foraz</title>
+</head>
+<body>
+<h1>foraz</h1>
+<p>foraz checks environment files for multiline diff problems and prints a short, stable report you can diff in CI.</p>
+<p>foraz: compact env utility for multiline diff (typescript)</p>
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/fehoz/komik/releases">Releases</a> and <a href="https://github.com/fehoz/komik/wiki">wiki</a></li>
+</ul>
+<h2>Usage</h2>
+<pre><code class="language-sh">npx foraz input.env</code></pre>
+<p>Or from code:</p>
+<pre><code class="language-ts">import { run } from "./index";
+
+const status = run(["--fix", "data.env"]);
+console.log(status);</code></pre>
+<p>Exit status is 0 when every variable passes, 1 when something needs attention, 2 on bad input.</p>
+<h2>Why</h2>
+<p>The tool exists because variable expansion like ${VAR} is loader-specific. A related trap is that multi-line values need quotes and are often mishandled.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">npm install github:fehoz/komik</code></pre>
+<p>No runtime dependencies. Tested with Node 20+.</p>
+<h2>Edge cases it handles</h2>
+<ul>
+<li>Export prefixes are accepted by some loaders and not others.</li>
+<li>Secrets end up in .env files that get committed.</li>
+<li>Duplicate keys silently override earlier ones.</li>
+</ul>
+<h2>Options</h2>
+<table>
+<thead><tr><th>Flag</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--stdin</code></td><td>read from standard input instead of a file</td></tr>
+<tr><td><code>--strict</code></td><td>fail on the first problem instead of collecting all of them</td></tr>
+<tr><td><code>--report json</code></td><td>print findings as one JSON object per line</td></tr>
+<tr><td><code>--quiet</code></td><td>print nothing, only set the exit code</td></tr>
+</tbody>
+</table>
+<h2>Limitations</h2>
+<p>It does not try to repair every malformed variable; it reports what it cannot handle.</p>
+<h2>FAQ</h2>
+<p><strong>What about very large inputs?</strong> It streams variables where the format allows, so memory stays roughly flat.</p>
+<p><strong>Is the output stable?</strong> Yes. Findings are sorted, so two runs over the same input produce identical output.</p>
+<p><strong>Why not use a bigger library?</strong> Use one if you already depend on it. This is for scripts and CI jobs where a single file is easier to audit.</p>
+<h2>Contributing</h2>
+<p>Small pull requests with a test case are welcome.</p>
+<h2>Background</h2>
+<p>Variable expansion like ${VAR} is loader-specific. Multi-line values need quotes and are often mishandled. Export prefixes are accepted by some loaders and not others. Secrets end up in .env files that get committed. Duplicate keys silently override earlier ones. .env files have no single standard for quoting or escaping.</p>
+<h2>Example report</h2>
+<pre><code>foraz: variable 1: ok - variable expansion like ${VAR} is loader-specific
+foraz: variable 2: ok - multi-line values need quotes and are often mishandled
+foraz: variable 3: fix - export prefixes are accepted by some loaders and not others
+foraz: variable 4: fix - secrets end up in .env files that get committed
+foraz: variable 5: warn - duplicate keys silently override earlier ones
+foraz: variable 6: warn - .env files have no single standard for quoting or escaping
+foraz: variable 7: warn - variable expansion like ${VAR} is loader-specific
+foraz: variable 8: warn - multi-line values need quotes and are often mishandled
+foraz: variable 9: fix - export prefixes are accepted by some loaders and not others</code></pre>
+<h2>Testing</h2>
+<p>The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.</p>
+<h2>Design choices</h2>
+<p>Findings are sorted so output is stable. There is no configuration file, only flags. Defaults are strict; flags relax them.</p>
+<h2>Changelog</h2>
+<ul>
+<li>0.1.0: first release.</li>
+</ul>
+</body>
+</html>
