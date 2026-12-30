@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rixos</title>
+</head>
+<body>
+<h1>rixos</h1>
+<p>rixos is a Python utility that inspects URLs for scheme count issues and returns a precise exit code.</p>
+<p>rixos - scheme count for URLs, in Python</p>
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/fehoz/komik/releases">Releases</a> and <a href="https://github.com/fehoz/komik/wiki">wiki</a></li>
+</ul>
+<h2>Running it</h2>
+<pre><code class="language-sh">python -m rixos sample.url</code></pre>
+<p>From code:</p>
+<pre><code class="language-python">from main import run
+
+code = run(["--format ndjson", "sample.url"])
+raise SystemExit(code)</code></pre>
+<p>Exit codes: 0 clean, 1 findings, 2 unreadable input.</p>
+<h2>Motivation</h2>
+<p>The short version: percent-encoding is case-insensitive in hex digits but many tools compare bytes. Also, default ports (80, 443) are usually dropped in canonical form.</p>
+<h2>Getting it</h2>
+<pre><code class="language-sh">pip install git+https://github.com/fehoz/komik</code></pre>
+<p>Single file, standard library only. Works on Python 3.10 or newer.</p>
+<h2>What it catches</h2>
+<ul>
+<li>A path of /a/../b normalizes to /b, which some proxies skip.</li>
+<li>Query parameter order is not significant to most servers but breaks naive caching.</li>
+<li>Internationalized domain names are compared in punycode form.</li>
+<li>The WHATWG URL standard and RFC 3986 parse some inputs differently.</li>
+</ul>
+<h2>Flags</h2>
+<table>
+<thead><tr><th>Option</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>--fail-fast</code></td><td>stop at the first finding</td></tr>
+<tr><td><code>-</code></td><td>read from stdin</td></tr>
+<tr><td><code>--limit N</code></td><td>inspect at most N URLs</td></tr>
+</tbody>
+</table>
+<h2>Known gaps</h2>
+<p>Malformed URLs are flagged, not repaired.</p>
+<h2>Questions</h2>
+<p><strong>Will it modify my URLs?</strong> No. <code>--write</code> creates a separate file and leaves the original alone.</p>
+<p><strong>How big can inputs be?</strong> Inputs are processed URL by URL, so size is bounded by disk, not memory.</p>
+<p><strong>Is the ordering deterministic?</strong> Findings are ordered by position, then by rule name.</p>
+<h2>Helping out</h2>
+<p>If it mis-reports something, attach the input; that is all I need.</p>
+<h2>Notes on URLs</h2>
+<p>Percent-encoding is case-insensitive in hex digits but many tools compare bytes. Default ports (80, 443) are usually dropped in canonical form. A path of /a/../b normalizes to /b, which some proxies skip. Query parameter order is not significant to most servers but breaks naive caching. Internationalized domain names are compared in punycode form. The WHATWG URL standard and RFC 3986 parse some inputs differently.</p>
+<h2>Sample output</h2>
+<pre><code>rixos [repair] URL #1: percent-encoding is case-insensitive in hex digits but many 
+rixos [note] URL #2: default ports (80, 443) are usually dropped in canonical for
+rixos [pass] URL #3: a path of /a/../b normalizes to /b, which some proxies skip
+rixos [repair] URL #4: query parameter order is not significant to most servers but
+rixos [repair] URL #5: internationalized domain names are compared in punycode form
+rixos [repair] URL #6: the WHATWG URL standard and RFC 3986 parse some inputs diffe
+rixos [note] URL #7: percent-encoding is case-insensitive in hex digits but many 
+rixos [pass] URL #8: default ports (80, 443) are usually dropped in canonical for
+rixos [repair] URL #9: a path of /a/../b normalizes to /b, which some proxies skip</code></pre>
+<h2>Tests</h2>
+<p>Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.</p>
+<h2>Choices made</h2>
+<p>Findings go to stdout, diagnostics to stderr. Flags only, no config file. Strict by default, with flags to loosen.</p>
+<h2>History</h2>
+<ul>
+<li>v0.1.0: initial tagged release.</li>
+</ul>
+</body>
+</html>
