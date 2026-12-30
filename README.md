@@ -1,0 +1,98 @@
+# kikun
+
+Use kikun when you want kid count on JSON Web Tokens to fail loudly in CI instead of quietly in production.
+
+Kid count checks for JSON Web Tokens (python, single file, no dependencies)
+
+
+## Links
+
+- [Releases](https://github.com/fehoz/komik/releases) and [wiki](https://github.com/fehoz/komik/wiki)
+
+## Setup
+
+```sh
+pip install git+https://github.com/fehoz/komik
+```
+
+Zero dependencies; requires Python 3.10 or newer.
+
+## Quick start
+
+```sh
+python -m kikun sample.jwt
+```
+
+From code:
+
+```python
+from main import run
+
+code = run(["--json", "sample.jwt"])
+raise SystemExit(code)
+```
+
+Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+
+## Command-line options
+
+| Option | Effect |
+|---|---|
+| `--json` | emit a JSON array of findings |
+| `--from-stdin` | take input on standard input |
+| `--no-output` | only the exit status matters |
+
+## The problem
+
+What goes wrong in practice: alg none must be rejected, or anyone can forge a token; and separately, HS256 and RS256 confusion lets a public key be used as an HMAC secret.
+
+## Checks
+
+- Clock skew between issuer and verifier needs a small leeway.
+- Base64url drops padding, so standard base64 decoders may fail.
+- The payload is only encoded, not encrypted, unless it is a JWE.
+
+## Common questions
+
+**CI friendly?**
+Yes; exit status plus optional JSON.
+
+**Does it touch the original JSON Web Tokens?**
+Never. Fixes, if requested, go to a new file.
+
+
+## Reporting issues
+
+Pull requests should add a test that fails before the fix.
+
+## Reference
+
+Alg none must be rejected, or anyone can forge a token. HS256 and RS256 confusion lets a public key be used as an HMAC secret. Clock skew between issuer and verifier needs a small leeway. Base64url drops padding, so standard base64 decoders may fail. The payload is only encoded, not encrypted, unless it is a JWE. Exp, nbf and iat are seconds since the epoch, not milliseconds.
+
+## Example run
+
+```
+[FIXABLE] kikun token=1 alg none must be rejected, or anyone can forge a token
+[FIXABLE] kikun token=2 HS256 and RS256 confusion lets a public key be used as an HM
+[FIXABLE] kikun token=3 clock skew between issuer and verifier needs a small leeway
+[OK] kikun token=4 base64url drops padding, so standard base64 decoders may fai
+[WARN] kikun token=5 the payload is only encoded, not encrypted, unless it is a J
+[FIXABLE] kikun token=6 exp, nbf and iat are seconds since the epoch, not millisecon
+[WARN] kikun token=7 alg none must be rejected, or anyone can forge a token
+```
+
+## How it is tested
+
+Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+
+## Principles
+
+Results on stdout, errors on stderr. Unclear input is flagged rather than interpreted. Everything is a command-line option.
+
+## Releases
+
+- 0.1.0 published as a GitHub release.
+
+## Scope
+
+kikun only handles kid count for JSON Web Tokens. Anything outside that, such as converting formats or fixing unrelated problems, is left to other tools so the output stays small and predictable.
